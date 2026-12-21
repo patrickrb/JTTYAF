@@ -40,7 +40,9 @@ import radio.ks3ckc.jttyaf.ui.components.JttyAfTab
 import radio.ks3ckc.jttyaf.ui.components.TabBar
 import radio.ks3ckc.jttyaf.ui.components.TransmitGlow
 import radio.ks3ckc.jttyaf.ui.components.TxStrip
+import radio.ks3ckc.jttyaf.ui.components.addCustomDial
 import radio.ks3ckc.jttyaf.ui.components.formatMhz
+import radio.ks3ckc.jttyaf.ui.components.removeCustomDial
 import radio.ks3ckc.jttyaf.ui.components.selectBandIndex
 import radio.ks3ckc.jttyaf.ui.components.shouldShowCatChip
 import radio.ks3ckc.jttyaf.ui.logbook.LogbookScreen
@@ -240,6 +242,13 @@ fun JttyAfApp(mainViewModel: MainViewModel) {
                 selectBandIndex(mainViewModel, context, idx)
                 showFrequencyPicker = false
             },
+            onAddCustom = { freqInput, label ->
+                val error = addCustomDial(mainViewModel, context, freqInput, label)
+                // A saved dial is tuned at once, so the picker has done its job.
+                if (error == null) showFrequencyPicker = false
+                error
+            },
+            onRemoveCustom = { dial -> removeCustomDial(mainViewModel, context, dial) },
         )
 
         // "Enjoying JTTYAF?" prompt after a logged QSO, when the log says it has earned it.
