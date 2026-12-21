@@ -12,6 +12,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -50,7 +51,9 @@ public class DatabaseOprConfigHydrationTest {
     private boolean origCivAddressFormatKnown;
     private int origBaudRate;
     private long origBand;
+    private long origCommandedBandHz;
     private int origBandListIndex;
+    private ArrayList<OperationBand.Band> origBandList;
     private int origIcomUdpPort;
     private float origVolumePercent;
     private int origAlcTargetLow;
@@ -70,7 +73,9 @@ public class DatabaseOprConfigHydrationTest {
         origCivAddressFormatKnown = GeneralVariables.civAddressFormatKnown;
         origBaudRate = GeneralVariables.baudRate;
         origBand = GeneralVariables.band;
+        origCommandedBandHz = GeneralVariables.commandedBandHz;
         origBandListIndex = GeneralVariables.bandListIndex;
+        origBandList = new ArrayList<>(OperationBand.bandList);
         origIcomUdpPort = GeneralVariables.icomUdpPort;
         origVolumePercent = GeneralVariables.volumePercent;
         origAlcTargetLow = GeneralVariables.alcTargetLow;
@@ -96,7 +101,10 @@ public class DatabaseOprConfigHydrationTest {
             GeneralVariables.civAddressFormatKnown = origCivAddressFormatKnown;
             GeneralVariables.baudRate = origBaudRate;
             GeneralVariables.band = origBand;
+            GeneralVariables.commandedBandHz = origCommandedBandHz;
             GeneralVariables.bandListIndex = origBandListIndex;
+            OperationBand.bandList.clear();
+            OperationBand.bandList.addAll(origBandList);
             GeneralVariables.icomUdpPort = origIcomUdpPort;
             GeneralVariables.volumePercent = origVolumePercent;
             GeneralVariables.alcTargetLow = origAlcTargetLow;
@@ -189,7 +197,7 @@ public class DatabaseOprConfigHydrationTest {
 
         assertThat(GeneralVariables.civAddress).isEqualTo(0xa4);
         assertThat(GeneralVariables.baudRate).isEqualTo(19200);
-        assertThat(GeneralVariables.band).isEqualTo(14074000L);
+        assertThat(GeneralVariables.band).isEqualTo(14090000L); // the JTTY 20 m dial
         assertThat(GeneralVariables.icomUdpPort).isEqualTo(50001);
         assertThat(GeneralVariables.volumePercent).isEqualTo(1.0f);
         assertThat(GeneralVariables.alcTargetLow).isEqualTo(60);
@@ -200,7 +208,7 @@ public class DatabaseOprConfigHydrationTest {
         Map<String, String> config = new LinkedHashMap<>();
         config.put("civ", "5e");            // hex -> 0x5e
         config.put("baudRate", "9600");
-        config.put("bandFreq", "7074000");  // long
+        config.put("bandFreq", "7090000");  // long
         config.put("icomPort", "50002");
         config.put("volumeValue", "50");    // -> 0.5f (scaled /100)
         config.put("alcTargetLow", "70");
@@ -210,10 +218,47 @@ public class DatabaseOprConfigHydrationTest {
 
         assertThat(GeneralVariables.civAddress).isEqualTo(0x5e);
         assertThat(GeneralVariables.baudRate).isEqualTo(9600);
-        assertThat(GeneralVariables.band).isEqualTo(7074000L);
+        assertThat(GeneralVariables.band).isEqualTo(7090000L);
         assertThat(GeneralVariables.icomUdpPort).isEqualTo(50002);
         assertThat(GeneralVariables.volumePercent).isEqualTo(0.5f);
         assertThat(GeneralVariables.alcTargetLow).isEqualTo(70);
+    }
+
+    /**
+     * An install that predates the JTTY band list has an FT8 dial saved as
+     * {@code bandFreq} (14.074 MHz was the default through 1.0.3). Hydration moves it
+     * to the JTTY dial of the same band, and seeds the dial the app commands to the
+     * rig with the moved value, so a CAT rig is not sent back to the FT8 frequency.
+     */
+    @Test
+    public void savedFt8Dial_isRestoredOnTheJttyDialOfItsBand() {
+        new OperationBand(ApplicationProvider.getApplicationContext()); // loads bands.txt
+        int planSize = OperationBand.bandList.size();
+        Map<String, String> config = new LinkedHashMap<>();
+        config.put("bandFreq", "14074000");
+        opr.writeConfigSync(config);
+
+        hydrate();
+
+        assertThat(GeneralVariables.band).isEqualTo(14090000L);
+        assertThat(GeneralVariables.commandedBandHz).isEqualTo(14090000L);
+        assertThat(OperationBand.getBandFreq(GeneralVariables.bandListIndex)).isEqualTo(14090000L);
+        // The FT8 dial is not appended to the picker as a stray entry.
+        assertThat(OperationBand.bandList).hasSize(planSize);
+    }
+
+    /** A dial that was never part of the retired plan is the operator's and is kept. */
+    @Test
+    public void savedOffPlanDial_isRestoredAsSaved() {
+        new OperationBand(ApplicationProvider.getApplicationContext());
+        Map<String, String> config = new LinkedHashMap<>();
+        config.put("bandFreq", "14095000");
+        opr.writeConfigSync(config);
+
+        hydrate();
+
+        assertThat(GeneralVariables.band).isEqualTo(14095000L);
+        assertThat(GeneralVariables.commandedBandHz).isEqualTo(14095000L);
     }
 
     /**
