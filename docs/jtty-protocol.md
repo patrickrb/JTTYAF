@@ -303,8 +303,22 @@ Queued native messages need no spacing frame between them.
 
 ## 6. Operating conventions
 
-* Suggested dial frequencies (preliminary): 1.838, 3.575, 7.090, **14.090**
-  (main meeting place), and others per band.
+* Suggested dial frequencies (USB dial, preliminary — the developers expect them
+  to move as the mode settles). **14.090** is the main meeting place.
+
+  | Band | Dial (MHz) | Band | Dial (MHz) |
+  |------|-----------:|------|-----------:|
+  | 160 m | 1.838     | 15 m | 21.090     |
+  | 80 m  | 3.575     | 12 m | 24.920     |
+  | 40 m  | 7.090     | 10 m | 28.090     |
+  | 30 m  | 10.140    | 6 m  | 50.160     |
+  | 20 m  | **14.090** | 2 m | 144.160    |
+  | 17 m  | 18.100    |      |            |
+
+  This is the whole of the app's built-in band list
+  (`jttyaf/app/src/main/assets/bands.txt`); keep the two in step. A band with no
+  published JTTY dial is left out of the list rather than given an FT8/FT4
+  frequency, and is reached with a custom dial from the frequency picker.
 * Macros: `%M` own call, `%H` other station's call, `%E` exchange
   (`599` + serial), `%Q` next queued call. F1–F8 cover run / S&P.
 * Speed: ≈60 WPM for structured exchanges, ≈30 WPM for free text.

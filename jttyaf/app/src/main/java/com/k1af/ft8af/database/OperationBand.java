@@ -12,10 +12,13 @@ import com.k1af.ft8af.util.Streams;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * Reads the list of available carrier bands, stored in assets/bands.txt
+ * Reads the list of available carrier bands, stored in assets/bands.txt: the JTTY
+ * dial plan, one dial per band (see the header of that file and
+ * docs/jtty-protocol.md section 6).
  * @author BGY70Z
  * @date 2023-03-20
  */
@@ -25,8 +28,11 @@ public class OperationBand {
     private final Context context;
     private static OperationBand operationBand = null;
 
+    /** The JTTY meeting place on 20 m, and the dial a fresh install starts on. */
+    public static final long DEFAULT_BAND = 14_090_000L;
+
     public static long getDefaultBand() {
-        return 14074000;
+        return DEFAULT_BAND;
     }
 
     public static String getDefaultWaveLength() {
@@ -50,7 +56,7 @@ public class OperationBand {
     }
 
     /**
-     * Gets operating band data by list index; returns default value 14.074 MHz, 20m if not found
+     * Gets operating band data by list index; returns the default dial (14.090 MHz, 20m) if not found
      * @param index index
      * @return
      */
@@ -93,7 +99,7 @@ public class OperationBand {
         return result;
     }
     /**
-     * Reads the FT8 signal list from the bands.txt file, then appends the
+     * Reads the JTTY dial plan from the bands.txt file, then appends the
      * operator's persisted custom dial frequencies (issue #470) so they show up
      * in the pickers alongside the built-in band plan.
      */
@@ -114,6 +120,91 @@ public class OperationBand {
         appendCustomBands(bandList, loadCustomBands());
     }
 
+    // --- retired FT8-family dials -------------------------------------------
+
+    /**
+     * Every dial of the FT8 / FT4 / FT2 plan this app inherited from FT8AF and
+     * shipped as its band list through 1.0.3, minus the four that are also JTTY
+     * dials (3.575, 10.140, 14.090 and 18.100 MHz). None of them was ever a JTTY
+     * frequency: an operator sitting on one hears no JTTY and transmits on top of
+     * another mode's watering hole. Sorted ascending for {@link Arrays#binarySearch}.
+     */
+    static final long[] RETIRED_DIALS = {
+            1_810_000L, 1_840_000L, 1_843_000L, 1_908_000L,
+            3_531_000L, 3_567_000L, 3_573_000L, 3_578_000L, 3_585_000L,
+            5_126_000L, 5_357_000L, 5_360_000L, 5_362_000L,
+            7_041_000L, 7_047_500L, 7_056_000L, 7_062_000L, 7_071_000L, 7_074_000L, 7_080_000L,
+            10_131_000L, 10_133_000L, 10_136_000L, 10_143_000L, 10_144_000L,
+            14_071_000L, 14_074_000L, 14_080_000L, 14_084_000L,
+            18_095_000L, 18_104_000L, 18_108_000L,
+            21_074_000L, 21_091_000L, 21_140_000L, 21_144_000L,
+            24_911_000L, 24_915_000L, 24_919_000L, 24_923_000L,
+            27_265_000L,
+            28_074_000L, 28_095_000L, 28_180_000L, 28_184_000L,
+            40_680_000L,
+            50_310_000L, 50_313_000L, 50_316_000L, 50_318_000L, 50_323_000L,
+            70_100_000L, 70_154_000L, 70_157_000L,
+            144_170_000L, 144_174_000L, 144_177_000L, 144_460_000L,
+            222_177_000L,
+            432_174_000L, 432_177_000L,
+            1_296_177_000L,
+            2_400_040_000L,
+            10_489_540_000L,
+    };
+
+    /** Whether {@code hz} is a dial of the retired FT8-family plan. */
+    static boolean isRetiredDial(long hz) {
+        return Arrays.binarySearch(RETIRED_DIALS, hz) >= 0;
+    }
+
+    /**
+     * Where a saved dial should sit now that the band list is the JTTY plan.
+     *
+     * <p>A dial saved from the retired FT8-family plan moves to the JTTY dial of the
+     * same band, so an install that predates the JTTY plan lands where the JTTY
+     * activity is instead of staying parked on an FT8 frequency. Three cases are
+     * deliberately left alone:
+     * <ul>
+     *   <li>a frequency that was never in the retired plan (a rig-reported dial, or
+     *       one from the JTTY plan itself);</li>
+     *   <li>a retired dial the operator has since saved as their own custom
+     *       frequency: that is a choice, not a leftover;</li>
+     *   <li>a retired dial on a band with no JTTY dial (60 m, 4 m, 70 cm ...): there
+     *       is nowhere better to send it, so the operator keeps the dial they had.</li>
+     * </ul>
+     * Stateless on purpose: it gives the same answer on every launch, and it also
+     * repairs a settings backup taken before the JTTY plan and restored after it.
+     *
+     * @param hz    the saved dial frequency
+     * @param bands the loaded band list (built-in plan plus custom dials)
+     * @return the dial to use
+     */
+    static long migrateRetiredDial(long hz, List<Band> bands) {
+        if (!isRetiredDial(hz) || bands == null) {
+            return hz;
+        }
+        String waveLength = BaseRigOperation.getMeterFromFreq(hz);
+        long jttyDial = -1;
+        for (Band b : bands) {
+            if (b.custom) {
+                if (b.band == hz) {
+                    return hz;
+                }
+                continue;
+            }
+            if (jttyDial == -1 && b.marked && b.waveLength.equals(waveLength)
+                    && !isRetiredDial(b.band)) {
+                jttyDial = b.band;
+            }
+        }
+        return jttyDial == -1 ? hz : jttyDial;
+    }
+
+    /** {@link #migrateRetiredDial(long, List)} against the loaded {@link #bandList}. */
+    public static long migrateRetiredDial(long hz) {
+        return migrateRetiredDial(hz, bandList);
+    }
+
     // --- custom (user-defined) dial frequencies (issue #470) ----------------
 
     private static final String CUSTOM_PREFS = "ft8af_custom_bands";
@@ -132,7 +223,7 @@ public class OperationBand {
      * blank / non-numeric value so the caller can show a clear error rather than
      * throwing out of {@code Long.parseLong}.
      */
-    static long parseCustomFreq(String input) {
+    public static long parseCustomFreq(String input) {
         if (input == null) return -1;
         String t = input.trim();
         if (t.isEmpty()) return -1;
@@ -144,7 +235,7 @@ public class OperationBand {
     }
 
     /** Whether {@code hz} is inside the accepted custom-dial range. */
-    static boolean isValidCustomFreq(long hz) {
+    public static boolean isValidCustomFreq(long hz) {
         return hz >= MIN_CUSTOM_FREQ && hz <= MAX_CUSTOM_FREQ;
     }
 
@@ -334,12 +425,27 @@ public class OperationBand {
         for (String line : lines) {
             if (!isBandLine(line)) continue;
             try {
-                out.add(new Band(line));
+                out.add(new Band(stripLineEnd(line)));
             } catch (RuntimeException e) {
                 Log.e(TAG, "Skipping malformed band line \""+line+"\"", e);
             }
         }
         return out;
+    }
+
+    /**
+     * A band line without its trailing whitespace. bands.txt is split on '\n' only,
+     * so a copy with CRLF line endings (any Windows checkout with autocrlf) leaves a
+     * '\r' on every line; unstripped, it ends up inside the band name ("20m\r"),
+     * which then matches nothing: not the wavelength lookups, not the hidden-band
+     * list. Leading whitespace is kept: a leading space is the "not marked" flag.
+     */
+    static String stripLineEnd(String line) {
+        int end = line.length();
+        while (end > 0 && Character.isWhitespace(line.charAt(end - 1))) {
+            end--;
+        }
+        return line.substring(0, end);
     }
 
     public static String getBandInfo(int index){
