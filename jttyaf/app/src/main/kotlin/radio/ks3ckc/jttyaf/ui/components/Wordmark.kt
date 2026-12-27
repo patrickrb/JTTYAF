@@ -15,7 +15,7 @@ import radio.ks3ckc.jttyaf.theme.TextPrimary
 
 /**
  * JTTYAF wordmark — Geist Mono 600, "JTTY" in mono white with the "AF" family
- * suffix in the emerald accent.
+ * suffix in the fuchsia accent.
  *
  * Use sparingly: splash screen, About screen, share-card surfaces.
  */
