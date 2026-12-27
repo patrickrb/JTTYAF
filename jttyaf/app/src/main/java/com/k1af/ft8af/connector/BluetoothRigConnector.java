@@ -164,6 +164,11 @@ public class BluetoothRigConnector extends BaseRigConnector implements ServiceCo
      * Serial + UI
      */
     public void socketConnect() {
+        // The rig is on loan to a sibling app: a write to the closed socket (the rig's
+        // poll timers keep writing) must not take the link straight back.
+        if (com.k1af.ft8af.handoff.RigHandoffGate.isYielded()) {
+            return;
+        }
         try {
             ToastMessage.show(String.format(
                     GeneralVariables.getStringFromResource(R.string.connect_bluetooth_spp)

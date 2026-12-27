@@ -58,19 +58,19 @@ val DarkPalette = JttyAfPalette(
 
     border = Color(0x1494A3B8),       // rgba(148,163,184, 0.08)
     borderStrong = Color(0x2994A3B8), // rgba(148,163,184, 0.16)
-    // JTTYAF brand: teleprinter-phosphor green (emerald). The *af line uses one accent
+    // JTTYAF brand: fuchsia. The *af line uses one accent
     // per app — FT8AF amber, SSTVAF cyan — and the name "borderAmber" stays for the
     // ~700 call sites; it is the accent-tinted border, whatever the accent is.
-    borderAmber = Color(0x3834D399),  // rgba(52,211,153, 0.22)
+    borderAmber = Color(0x38E879F9),  // rgba(232,121,249, 0.22)
 
     textPrimary = Color(0xFFE7ECF3),
     textMuted = Color(0xFF8A96B1),
     textFaint = Color(0xFF5A647E),
     textDim = Color(0xFF3E4862),
 
-    accent = Color(0xFF34D399),       // emerald-400
-    accentSoft = Color(0x2434D399),   // rgba(52,211,153, 0.14)
-    accentGlow = Color(0xFFA7F3D0),   // emerald-200
+    accent = Color(0xFFE879F9),       // fuchsia-400
+    accentSoft = Color(0x24E879F9),   // rgba(232,121,249, 0.14)
+    accentGlow = Color(0xFFF5D0FE),   // fuchsia-200
 
     signal = Color(0xFF5CD6E8),
     signalSoft = Color(0x245CD6E8),   // rgba(92,214,232, 0.14)
@@ -87,16 +87,16 @@ val LightPalette = JttyAfPalette(
 
     border = Color(0x1A0F172A),       // rgba(15,23,42, 0.10)
     borderStrong = Color(0x330F172A), // rgba(15,23,42, 0.20)
-    borderAmber = Color(0x4D059669),  // rgba(5,150,105, 0.30)
+    borderAmber = Color(0x4DC026D3),  // rgba(192,38,211, 0.30)
 
     textPrimary = Color(0xFF0F172A),
     textMuted = Color(0xFF475569),
     textFaint = Color(0xFF94A3B8),
     textDim = Color(0xFFCBD5E1),
 
-    accent = Color(0xFF059669),       // emerald-600 — readable as text on white
-    accentSoft = Color(0x24059669),   // rgba(5,150,105, 0.14)
-    accentGlow = Color(0xFF065F46),   // emerald-800
+    accent = Color(0xFFC026D3),       // fuchsia-600 — readable as text on white
+    accentSoft = Color(0x24C026D3),   // rgba(192,38,211, 0.14)
+    accentGlow = Color(0xFF86198F),   // fuchsia-800
 
     signal = Color(0xFF0E7490),       // cyan-700
     signalSoft = Color(0x240E7490),   // rgba(14,116,144, 0.14)
