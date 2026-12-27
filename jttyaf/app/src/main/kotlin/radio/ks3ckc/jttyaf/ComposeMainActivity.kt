@@ -58,6 +58,7 @@ import radio.ks3ckc.jttyaf.theme.JttyAfTheme
 import radio.ks3ckc.jttyaf.theme.applyTheme
 import radio.ks3ckc.jttyaf.theme.loadTheme
 import radio.ks3ckc.jttyaf.ui.components.ExitConfirmDialog
+import radio.ks3ckc.jttyaf.ui.components.resyncBandIndex
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -351,6 +352,9 @@ class ComposeMainActivity : AppCompatActivity() {
             override fun doOnAfterQueryConfig(keyName: String?, value: String?) {
                 mainViewModel.configIsLoaded = true
                 mainViewModel.mutableConfigLoaded.postValue(true)
+                // The UI was composed before the saved dial arrived (and a fresh install
+                // has none): announce the dial now so the pickers highlight its band.
+                resyncBandIndex()
                 fileLog("configLoaded: instructionSet=${GeneralVariables.instructionSet}, " +
                     "baudRate=${GeneralVariables.baudRate}, " +
                     "controlMode=${GeneralVariables.controlMode}, " +

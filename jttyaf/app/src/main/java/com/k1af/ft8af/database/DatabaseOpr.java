@@ -2717,7 +2717,14 @@ public class DatabaseOpr extends SQLiteOpenHelper {
                     GeneralVariables.baudRate = parseConfigInt(result, 19200);
                 }
                 if (name.equalsIgnoreCase("bandFreq")) {
-                    GeneralVariables.band = parseConfigLong(result, 14074000L);
+                    long savedBand = parseConfigLong(result, OperationBand.getDefaultBand());
+                    // A dial saved from the FT8-family band list this app shipped through
+                    // 1.0.3 moves to its band's JTTY dial (see migrateRetiredDial).
+                    GeneralVariables.band = OperationBand.migrateRetiredDial(savedBand);
+                    if (GeneralVariables.band != savedBand) {
+                        Log.i(TAG, "bandFreq: retired FT8-plan dial " + savedBand
+                                + " -> JTTY dial " + GeneralVariables.band);
+                    }
                     // Restored operator selection from config; seeds the commanded dial.
                     GeneralVariables.commandedBandHz = GeneralVariables.band;
                     GeneralVariables.bandListIndex = OperationBand.getIndexByFreq(GeneralVariables.band);

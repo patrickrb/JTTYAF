@@ -411,7 +411,7 @@ fun RadioAudioSettings(
                 val updated = excludedBands.toMutableSet()
                 if (enabled) updated.remove(waveLength) else updated.add(waveLength)
                 // Never let the user hide every band; at least one must remain.
-                if (updated.size >= OperationBand.getAllWaveLengths().size) return@BandToggleDialog
+                if (enabledBandCount(OperationBand.getAllWaveLengths(), updated) == 0) return@BandToggleDialog
                 excludedBands = updated
                 GeneralVariables.excludedBands = java.util.HashSet(updated)
                 mainViewModel.databaseOpr.writeConfig(
@@ -629,12 +629,12 @@ fun RadioAudioSettings(
                     )
                     SectionDivider()
                     run {
-                        val total = OperationBand.getAllWaveLengths().size
+                        val waveLengths = OperationBand.getAllWaveLengths()
                         SettingsRow(
                             label = stringResource(R.string.settings_enabled_bands),
                             value = stringResource(
                                 R.string.settings_bands_enabled_format,
-                                total - excludedBands.size, total,
+                                enabledBandCount(waveLengths, excludedBands), waveLengths.size,
                             ),
                             showChevron = true,
                             onClick = { showEnabledBands = true },
@@ -935,6 +935,18 @@ private fun BandToggleDialog(
         }
     }
 }
+
+/**
+ * How many of the listed bands are not hidden.
+ *
+ * Counts the listed bands that are absent from [excluded] rather than subtracting set
+ * sizes: the hidden set is persisted by name and outlives the band list, so it can name
+ * bands that are no longer listed (60m, 4m and others left when the list became the JTTY
+ * plan). Subtracting would under-count the enabled bands by one per stale name, and the
+ * "at least one band stays enabled" guard would trip while bands were still showing.
+ */
+internal fun enabledBandCount(waveLengths: List<String>, excluded: Set<String>): Int =
+    waveLengths.count { it !in excluded }
 
 /**
  * Whether the serial-port picker should show the dual-port (Enhanced/Standard)

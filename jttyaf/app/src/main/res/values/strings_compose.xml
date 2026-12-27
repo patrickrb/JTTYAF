@@ -80,6 +80,7 @@
     <string name="freq_show_alternates">SHOW ALTERNATES</string>
     <string name="freq_hide_alternates">HIDE ALTERNATES</string>
     <string name="freq_alt_prefix">"ALT "</string>
+    <string name="freq_custom">CUSTOM FREQUENCY</string>
 
     <!-- ===== Operator card ===== -->
     <string name="op_no_call">NO CALL</string>

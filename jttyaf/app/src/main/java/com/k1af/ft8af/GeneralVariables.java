@@ -551,7 +551,7 @@ public class GeneralVariables {
     public static String civAddressStored = null;//Raw "civ" config text as hydrated (null = no row); lets the #753 repair see whether the on-disk form is canonical hex.
     public static boolean civAddressFormatKnown = false;//True when config "civFormat=hex" was present: the stored civ value is trusted verbatim, no model reconciliation (#753).
     public static int baudRate = 19200;//Baud rate
-    public static long band = 14074000;//Carrier frequency band
+    public static long band = com.k1af.ft8af.database.OperationBand.DEFAULT_BAND;//Carrier frequency band; starts on the JTTY 20 m meeting place
     public static int serialDataBits = 8;//Default is 8
     public static int serialParity = 0;//UsbSerialPort.PARITY_NONE, default is 0 (none)
     public static int serialStopBits = 1;//Stop bits mapping: 1=1, 2=3, 3=1.5
